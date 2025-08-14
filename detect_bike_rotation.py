@@ -12,7 +12,7 @@ DISTANCIA_MINIMA_CENTRO = 5   # Distancia minima do centro em relacao a PONTO_RE
 DISTANCIA_MAXIMA_LADO_ESQUERDO = 0
 DISTANCIA_MAXIMA_LADO_DIREITO = 0
 
-CONFIG_FILE = "color_range_config.json"
+CONFIG_FILE = "bike_rotation_color_range_config.json"
 
 LADOS = ['Centro', 'Esquerda', 'Direita']
 
@@ -88,12 +88,12 @@ def ordenar_retangulo(pontos):
 def calcular_distancia_maior_lado(mask, frame):
     contornos, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contornos:
-        return None, None, None
+        return None, None, None, None
 
     contorno = max(contornos, key=cv2.contourArea)
 
     if len(contorno) < 5:
-        return None, None, None
+        return None, None, None, None
     
     rect = cv2.minAreaRect(contorno)  # centro, (largura, altura), angulo
     box = cv2.boxPoints(rect)
