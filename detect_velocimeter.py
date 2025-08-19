@@ -3,8 +3,6 @@ from imutils import contours
 import imutils
 import cv2
 
-#https://pyimagesearch.com/2017/02/13/recognizing-digits-with-opencv-and-python/
-
 # Variáveis globais para ROI
 roi_start = None
 roi_end = None
@@ -16,6 +14,11 @@ frame_height = 0
 
 temp_roi_start = (0, 0)
 temp_roi_end = (0, 0)
+
+rotation_force = 1
+
+# Variável para rotação
+rotation_angle = 0
 
 def select_roi(event, x, y, flags, param):
     global roi_start, roi_end, roi_selected, temp_roi_start, temp_roi_end
@@ -35,7 +38,6 @@ def select_roi(event, x, y, flags, param):
             roi_start = temp_roi_start
             roi_end = temp_roi_end
 
-        
         temp_roi_start = temp_roi_end = (0,0)
 
 
@@ -45,7 +47,7 @@ DIGITS_LOOKUP = {
 	(0, 0, 1, 0, 0, 1, 0): 1,
 	(1, 0, 1, 1, 1, 1, 0): 2,
 	(1, 0, 1, 1, 0, 1, 1): 3,
-	(0, 1, 1, 1, 0, 1, 0): 4,
+	(1, 0, 1, 1, 0, 1, 0): 4,
 	(1, 1, 0, 1, 0, 1, 1): 5,
 	(1, 1, 0, 1, 1, 1, 1): 6,
 	(1, 0, 1, 0, 0, 1, 0): 7,
@@ -56,25 +58,22 @@ DIGITS_LOOKUP = {
 def recognize_digit(roi_digit):
     """Recebe uma imagem binária de um dígito e retorna o número reconhecido"""
     h, w = roi_digit.shape
-    # dividir em 7 regiões (segmentos de display)
-
     margin_y = int(h * 0.1)
     margin_x = int(w * 0.2)
     square_size = 3
-    print(f'{margin_x} {margin_y}  {h}  {w}')
+    
     segments = [
         (margin_x, int(h * 0.25)),       #Esquerda-cima
-        (w // 2, h - margin_y),     #topo
+        (w // 2, h - margin_y),          #topo
         (w - margin_x, int(h * 0.25)),   #Direita-cima
-        (int(w * 0.5), int(h * 0.5)),         #centro
+        (int(w * 0.5), int(h * 0.5)),    #centro
         (margin_x, int(h * 0.75)),       #esquerda-baixo
-        (w - margin_x, int(h * 0.75)),    #direita-baixo
-        (int(w * 0.5), margin_y)        #base
+        (w - margin_x, int(h * 0.75)),   #direita-baixo
+        (int(w * 0.5), margin_y)         #base
     ]
 
     on = []
 
-    counter = 0
     for (x, y) in segments:
         x1 = x - square_size
         x2 = x + square_size
@@ -98,11 +97,10 @@ def recognize_digit(roi_digit):
         on.append(1 if total / float(area) > 0.4 else 0)
 
         cv2.rectangle(roi_digit, (x1, y1), (x2, y2), (255,255,255), 2)
-        counter += 1
 
     on = tuple(on)
-    print(f'{tuple(on)} => {DIGITS_LOOKUP.get(on, "?")}')
-    return DIGITS_LOOKUP.get(on, "?")
+    
+    return DIGITS_LOOKUP.get(on, "0")
 
 window_name = "Video"
 
@@ -125,6 +123,10 @@ while True:
         cap.set(cv2.CAP_PROP_POS_FRAMES, 0)  # reinicia vídeo
         continue
 
+    # aplicar rotação no frame
+    if rotation_angle != 0:
+        frame = imutils.rotate(frame, rotation_angle)
+
     x1, y1 = roi_start
     x2, y2 = roi_end
     roi = frame[min(y1,y2):max(y1,y2), min(x1,x2):max(x1,x2)]
@@ -145,8 +147,6 @@ while True:
 
     cv2.putText(frame, f"{d1}{d2}", (x1, y1-10), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (0,255,0), 3)
 
-    #print(digitCnts)
-
     cv2.rectangle(frame, roi_start, roi_end, (0,255,0), 2)
     cv2.rectangle(frame, temp_roi_start, temp_roi_end, (255,255,0), 2)
     cv2.imshow(window_name, frame)
@@ -158,6 +158,12 @@ while True:
         break
     elif key == ord('p'):
         input()
+    elif key == ord('q'):  # rotaciona anti-horário
+        rotation_angle -= rotation_force
+    elif key == ord('w'):  # rotaciona horário
+        rotation_angle += rotation_force
+    elif key == ord('r'):  # reseta rotação
+        rotation_angle = 0
 
 cap.release()
 cv2.destroyAllWindows()
